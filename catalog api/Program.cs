@@ -27,6 +27,17 @@ namespace catalog_api
                     .ReferenceHandler = ReferenceHandler.IgnoreCycles)
                         .AddNewtonsoftJson();
 
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("OrigensComAcessoPermitido",
+                    policy =>
+                    {
+                        policy.WithOrigins("https://apirequest.io")
+                              .WithMethods("GET", "POST")
+                              .AllowAnyHeader();
+                    });
+            });
+
             builder.Services.AddOpenApi(options =>
             {
                 options.AddDocumentTransformer((document, context, cancellationToken) =>
@@ -129,6 +140,8 @@ namespace catalog_api
                 app.UseSwaggerUI(options =>
                     options.SwaggerEndpoint("/openapi/v1.json", "catalog api"));
             }
+
+            app.UseCors();
 
             app.UseHttpsRedirection();
 
