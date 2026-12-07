@@ -1,16 +1,19 @@
 using catalog_api.Context;
 using catalog_api.DTOs.Mappings;
 using catalog_api.Models;
+using catalog_api.RateLimitOptions;
 using catalog_api.Repositories;
 using catalog_api.Repositories.Interfaces;
 using catalog_api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 namespace catalog_api
 {
@@ -107,6 +110,27 @@ namespace catalog_api
                 };
             });
 
+            var myOptions = new MyRateLimitOptions();
+
+            builder.Configuration.GetSection(MyRateLimitOptions.MyRateLimit).Bind(myOptions);
+
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+                options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpcontext =>
+                                        RateLimitPartition.GetFixedWindowLimiter(
+                                                           partitionKey: httpcontext.User.Identity?.Name ??
+                                                           httpcontext.Request.Headers.Host.ToString(),
+                                        factory: partition => new FixedWindowRateLimiterOptions
+                                        {
+                                            AutoReplenishment = myOptions.AutoReplenishment,
+                                            PermitLimit = myOptions.PermitLimit,
+                                            QueueLimit = myOptions.QueueLimit,
+                                            Window = TimeSpan.FromSeconds(myOptions.Window)
+                                        }));
+            });
+
             builder.Services.AddAuthorization(options =>
             {
                 options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
@@ -146,6 +170,8 @@ namespace catalog_api
             app.UseHttpsRedirection();
 
             app.UseAuthentication();
+
+            app.UseRateLimiter();
 
             app.UseAuthorization();
 
