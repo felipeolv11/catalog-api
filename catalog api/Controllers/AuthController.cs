@@ -1,4 +1,5 @@
-﻿using catalog_api.DTOs;
+﻿using Asp.Versioning;
+using catalog_api.DTOs;
 using catalog_api.Models;
 using catalog_api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -12,7 +13,8 @@ using System.Security.Claims;
 namespace catalog_api.Controllers;
 
 [EnableCors("OrigensComAcessoPermitido")]
-[Route("[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [ApiController]
 public class AuthController : ControllerBase
 {

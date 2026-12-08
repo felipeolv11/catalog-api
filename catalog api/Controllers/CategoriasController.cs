@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using Asp.Versioning;
+using AutoMapper;
 using catalog_api.Context;
 using catalog_api.DTOs;
 using catalog_api.DTOs.Mappings;
@@ -15,7 +16,8 @@ using Newtonsoft.Json;
 namespace catalog_api.Controllers;
 
 [EnableCors("OrigensComAcessoPermitido")]
-[Route("[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [ApiController]
 public class CategoriasController : ControllerBase
 {

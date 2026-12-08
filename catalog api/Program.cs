@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using catalog_api.Context;
 using catalog_api.DTOs.Mappings;
 using catalog_api.Models;
@@ -129,6 +130,20 @@ namespace catalog_api
                                             QueueLimit = myOptions.QueueLimit,
                                             Window = TimeSpan.FromSeconds(myOptions.Window)
                                         }));
+            });
+
+            builder.Services.AddApiVersioning(o =>
+            {
+                o.DefaultApiVersion = new ApiVersion(1, 0);
+                o.AssumeDefaultVersionWhenUnspecified = true;
+                o.ReportApiVersions = true;
+                o.ApiVersionReader = ApiVersionReader.Combine(
+                                      new QueryStringApiVersionReader(),
+                                      new UrlSegmentApiVersionReader());
+            }).AddApiExplorer(o =>
+            {
+                o.GroupNameFormat = "'v'VVV";
+                o.SubstituteApiVersionInUrl = true;
             });
 
             builder.Services.AddAuthorization(options =>
