@@ -46,6 +46,19 @@ namespace catalog_api
             {
                 options.AddDocumentTransformer((document, context, cancellationToken) =>
                 {
+                    document.Info = new Microsoft.OpenApi.Models.OpenApiInfo
+                    {
+                        Version = "v1.0",
+                        Title = "API de Catálogo",
+                        Description = "Catálogo de produtos e categorias.",
+                        Contact = new Microsoft.OpenApi.Models.OpenApiContact
+                        {
+                            Name = "Felipe de Oliveira",
+                            Email = "felipe11.devcode@gmail.com",
+                            Url = new Uri("https://github.com/felipeolv11")
+                        }
+                    };
+
                     document.Components ??= new Microsoft.OpenApi.Models.OpenApiComponents();
 
                     document.Components.SecuritySchemes.Add("Bearer",

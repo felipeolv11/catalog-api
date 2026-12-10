@@ -12,10 +12,11 @@ using System.Security.Claims;
 
 namespace catalog_api.Controllers;
 
-[EnableCors("OrigensComAcessoPermitido")]
-[ApiVersion("1.0")]
-[Route("api/v{version:apiVersion}/[controller]")]
 [ApiController]
+[Route("api/v{version:apiVersion}/[controller]")]
+[ApiVersion("1.0")]
+[Produces("application/json")]
+[EnableCors("OrigensComAcessoPermitido")]
 public class AuthController : ControllerBase
 {
     private readonly ITokenService _tokenService;
@@ -36,6 +37,20 @@ public class AuthController : ControllerBase
 
     [HttpPost]
     [Route("Login")]
+    [EndpointSummary("Faz o login e gera os tokens")]
+    [EndpointDescription("""
+        Exemplo de request:
+
+        ```
+        POST api/v1/auth/login
+        {
+            "username": "usuario1",
+            "password": "Senha@123"
+        }
+        ```
+        """)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login([FromBody] LoginModelDTO modelDTO)
     {
         var user = await _userManager.FindByNameAsync(modelDTO.Username!);
@@ -82,6 +97,21 @@ public class AuthController : ControllerBase
 
     [HttpPost]
     [Route("Register")]
+    [EndpointSummary("Registra um novo usuário")]
+    [EndpointDescription("""
+        Exemplo de request:
+
+        ```
+        POST api/v1/auth/register
+        {
+            "username": "usuario1",
+            "email": "usuario1@teste.com",
+            "password": "Senha@123"
+        }
+        ```
+        """)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Register([FromBody] RegisterModelDTO modelDTO)
     {
         var userExists = await _userManager.FindByNameAsync(modelDTO.Username!);
@@ -112,6 +142,20 @@ public class AuthController : ControllerBase
 
     [HttpPost]
     [Route("Refresh-Token")]
+    [EndpointSummary("Gera um novo token a partir do refresh token")]
+    [EndpointDescription("""
+        Exemplo de request:
+
+        ```
+        POST api/v1/auth/refresh-token
+        {
+            "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            "refreshToken": "3f9a1c..."
+        }
+        ```
+        """)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> RefreshToken(TokenModelDTO tokenModelDTO)
     {
         if (tokenModelDTO is null)
@@ -150,10 +194,12 @@ public class AuthController : ControllerBase
         });
     }
 
-
     [HttpPost]
     [Authorize(Policy = "ExclusiveOnly")]
     [Route("Revoke/{username}")]
+    [EndpointSummary("Revoga o refresh token de um usuário")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Revoke(string username)
     {
         var user = await _userManager.FindByNameAsync(username);
@@ -171,6 +217,9 @@ public class AuthController : ControllerBase
     [HttpPost]
     [Authorize(Policy = "SuperAdminOnly")]
     [Route("CreateRole")]
+    [EndpointSummary("Cria uma nova role")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreateRole(string roleName)
     {
         var roleExist = await _roleManager.RoleExistsAsync(roleName);
@@ -199,6 +248,9 @@ public class AuthController : ControllerBase
     [HttpPost]
     [Authorize(Policy = "SuperAdminOnly")]
     [Route("AddUserToRole")]
+    [EndpointSummary("Adiciona um usuário a uma role")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> AddUserToRole(string email, string roleName)
     {
         var user = await _userManager.FindByEmailAsync(email);

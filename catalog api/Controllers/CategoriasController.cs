@@ -15,10 +15,11 @@ using Newtonsoft.Json;
 
 namespace catalog_api.Controllers;
 
-[EnableCors("OrigensComAcessoPermitido")]
-[ApiVersion("1.0")]
-[Route("api/v{version:apiVersion}/[controller]")]
 [ApiController]
+[Route("api/v{version:apiVersion}/[controller]")]
+[ApiVersion("1.0")]
+[Produces("application/json")]
+[EnableCors("OrigensComAcessoPermitido")]
 public class CategoriasController : ControllerBase
 {
     private readonly IUnitOfWork _uow;
@@ -32,6 +33,8 @@ public class CategoriasController : ControllerBase
 
     [HttpGet("Paginação")]
     [Authorize(Policy = "UserOnly")]
+    [EndpointSummary("Obtém as categorias com paginação")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<CategoriaDTO>>> Get([FromQuery] CategoriasParameters categoriasParameters)
     {
         var categorias = await _uow.CategoriaRepository.GetCategoriasAsync(categoriasParameters);
@@ -55,6 +58,8 @@ public class CategoriasController : ControllerBase
 
     [HttpGet("Filtro/Nome/Paginação")]
     [Authorize(Policy = "UserOnly")]
+    [EndpointSummary("Obtém as categorias filtradas pelo nome, com paginação")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<CategoriaDTO>>> GetCategoriasFiltradas([FromQuery] CategoriasFiltroNome categoriasFilterParameters)
     {
         var categorias = await _uow.CategoriaRepository.GetCategoriasFiltroNomeAsync(categoriasFilterParameters);
@@ -78,6 +83,9 @@ public class CategoriasController : ControllerBase
 
     [HttpGet]
     [Authorize(Policy = "UserOnly")]
+    [EndpointSummary("Obtém todas as categorias")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IEnumerable<CategoriaDTO>>> Get()
     {
         var categorias = await _uow.CategoriaRepository.GetAllAsync();
@@ -92,6 +100,9 @@ public class CategoriasController : ControllerBase
 
     [HttpGet("{id:int}", Name = "ObterCategoria")]
     [Authorize(Policy = "UserOnly")]
+    [EndpointSummary("Obtém uma categoria pelo id")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CategoriaDTO>> Get(int id)
     {
         var categoria = await _uow.CategoriaRepository.GetAsync(c => c.CategoriaId == id);
@@ -106,6 +117,20 @@ public class CategoriasController : ControllerBase
 
     [HttpPost]
     [Authorize(Policy = "AdminOnly")]
+    [EndpointSummary("Inclui uma nova categoria")]
+    [EndpointDescription("""
+        Exemplo de request:
+
+        ```
+        POST api/v1/categorias
+        {
+            "nome": "categoria1",
+            "imagemUrl": "http://teste.net/1.jpg"
+        }
+        ```
+        """)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CategoriaDTO>> Post(CategoriaDTO categoriaDto)
     {
         if (categoriaDto is null)
@@ -124,6 +149,21 @@ public class CategoriasController : ControllerBase
 
     [HttpPut("{id:int}")]
     [Authorize(Policy = "AdminOnly")]
+    [EndpointSummary("Atualiza uma categoria")]
+    [EndpointDescription("""
+        Exemplo de request:
+
+        ```
+        PUT api/v1/categorias/1
+        {
+            "categoriaId": 1,
+            "nome": "categoria atualizada",
+            "imagemUrl": "http://teste.net/1.jpg"
+        }
+        ```
+        """)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CategoriaDTO>> Put(int id, CategoriaDTO categoriaDto)
     {
         if (id != categoriaDto.CategoriaId)
@@ -141,6 +181,9 @@ public class CategoriasController : ControllerBase
 
     [HttpDelete("{id:int}")]
     [Authorize(Policy = "SuperAdminOnly")]
+    [EndpointSummary("Exclui uma categoria")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CategoriaDTO>> Delete(int id)
     {
         var categoria = await _uow.CategoriaRepository.GetAsync(c => c.CategoriaId == id);

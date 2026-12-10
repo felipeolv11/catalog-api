@@ -15,10 +15,11 @@ using Newtonsoft.Json;
 
 namespace catalog_api.Controllers;
 
-[EnableCors("OrigensComAcessoPermitido")]
-[ApiVersion("1.0")]
-[Route("api/v{version:apiVersion}/[controller]")]
 [ApiController]
+[Route("api/v{version:apiVersion}/[controller]")]
+[ApiVersion("1.0")]
+[Produces("application/json")]
+[EnableCors("OrigensComAcessoPermitido")]
 public class ProdutosController : ControllerBase
 {
     private readonly IUnitOfWork _uow;
@@ -32,6 +33,9 @@ public class ProdutosController : ControllerBase
 
     [HttpGet("Categoria/{id}")]
     [Authorize(Policy = "UserOnly")]
+    [EndpointSummary("Obtém os produtos de uma categoria")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IEnumerable<ProdutoDTO>>> GetProdutosPorCategoria(int id)
     {
         var produtos = await _uow.ProdutoRepository.GetProdutosPorCategoriaAsync(id);
@@ -46,6 +50,8 @@ public class ProdutosController : ControllerBase
 
     [HttpGet("Paginação")]
     [Authorize(Policy = "UserOnly")]
+    [EndpointSummary("Obtém os produtos com paginação")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<ProdutoDTO>>> Get([FromQuery] ProdutosParameters produtosParameters)
     {
         var produtos = await _uow.ProdutoRepository.GetProdutosAsync(produtosParameters);
@@ -69,6 +75,8 @@ public class ProdutosController : ControllerBase
 
     [HttpGet("Filtro/Preço/Paginação")]
     [Authorize(Policy = "UserOnly")]
+    [EndpointSummary("Obtém os produtos filtrados pelo preço, com paginação")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<ProdutoDTO>>> GetProdutosFilterPreco([FromQuery] ProdutosFiltroPreco produtosFilterParameters)
     {
         var produtos = await _uow.ProdutoRepository.GetProdutosFiltroPrecoAsync(produtosFilterParameters);
@@ -92,6 +100,9 @@ public class ProdutosController : ControllerBase
 
     [HttpGet]
     [Authorize(Policy = "UserOnly")]
+    [EndpointSummary("Obtém todos os produtos")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IEnumerable<ProdutoDTO>>> Get()
     {
         var produtos = await _uow.ProdutoRepository.GetAllAsync();
@@ -106,6 +117,9 @@ public class ProdutosController : ControllerBase
 
     [HttpGet("{id:int}", Name = "ObterProduto")]
     [Authorize(Policy = "UserOnly")]
+    [EndpointSummary("Obtém um produto pelo id")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ProdutoDTO>> Get(int id)
     {
         var produto = await _uow.ProdutoRepository.GetAsync(p => p.ProdutoId == id);
@@ -120,6 +134,23 @@ public class ProdutosController : ControllerBase
 
     [HttpPost]
     [Authorize(Policy = "AdminOnly")]
+    [EndpointSummary("Inclui um novo produto")]
+    [EndpointDescription("""
+        Exemplo de request:
+
+        ```
+        POST api/v1/produtos
+        {
+            "nome": "produto1",
+            "descricao": "descrição do produto1",
+            "preco": 9.99,
+            "imagemUrl": "http://teste.net/produto1.jpg",
+            "categoriaId": 1
+        }
+        ```
+        """)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ProdutoDTO>> Post(ProdutoDTO produtoDto)
     {
         if (produtoDto is null)
@@ -138,6 +169,29 @@ public class ProdutosController : ControllerBase
 
     [HttpPatch("{id}")]
     [Authorize(Policy = "AdminOnly")]
+    [EndpointSummary("Atualiza parcialmente um produto")]
+    [EndpointDescription("""
+        Exemplo de request:
+
+        ```
+        PATCH api/v1/produtos/1
+        [
+            {
+                "op": "replace",
+                "path": "/estoque",
+                "value": 10
+            },
+            {
+                "op": "replace",
+                "path": "/dataCadastro",
+                "value": "2030-01-01T00:00:00"
+            }
+        ]
+        ```
+        """)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ProdutoDTOUpdateResponse>> Patch(int id, JsonPatchDocument<ProdutoDTOUpdateRequest> patchProdutoDto)
     {
         if (patchProdutoDto is null || id <= 0)
@@ -165,6 +219,24 @@ public class ProdutosController : ControllerBase
 
     [HttpPut("{id:int}")]
     [Authorize(Policy = "AdminOnly")]
+    [EndpointSummary("Atualiza um produto")]
+    [EndpointDescription("""
+        Exemplo de request:
+
+        ```
+        PUT api/v1/produtos/1
+        {
+            "produtoId": 1,
+            "nome": "produto atualizado",
+            "descricao": "descrição atualizada",
+            "preco": 19.99,
+            "imagemUrl": "http://teste.net/produto1.jpg",
+            "categoriaId": 1
+        }
+        ```
+        """)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ProdutoDTO>> Put(int id, ProdutoDTO produtoDto)
     {
         if (id != produtoDto.ProdutoId)
@@ -182,6 +254,9 @@ public class ProdutosController : ControllerBase
 
     [HttpDelete("{id:int}")]
     [Authorize(Policy = "AdminOnly")]
+    [EndpointSummary("Exclui um produto")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ProdutoDTO>> Delete(int id)
     {
         var produto = await _uow.ProdutoRepository.GetAsync(p => p.ProdutoId == id);
