@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="catalog api xunit tests/catalog api xunit tests.csproj" Id="0eb825ff-77f1-4cfc-94bb-6b7ed326320e" />
   <Project Path="catalog api/catalog api.csproj" />
 </Solution>
