@@ -4,6 +4,7 @@ using catalog_api.DTOs.Mappings;
 using catalog_api.Repositories;
 using catalog_api.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace catalog_api_xunit_tests.UnitTests;
 
@@ -11,6 +12,7 @@ public class CatalogoUnitTestFixture
 {
     public IUnitOfWork repository;
     public IMapper mapper;
+    public IMemoryCache cache;
 
     public static DbContextOptions<AppDbContext> dbContextOptions { get; }
 
@@ -36,5 +38,7 @@ public class CatalogoUnitTestFixture
         var context = new AppDbContext(dbContextOptions);
 
         repository = new UnitOfWork(context);
+
+        cache = new MemoryCache(new MemoryCacheOptions());
     }
 }

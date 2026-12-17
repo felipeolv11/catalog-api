@@ -11,7 +11,7 @@ public class DeleteProdutoUnitTests : IClassFixture<CatalogoUnitTestFixture>
 
     public DeleteProdutoUnitTests(CatalogoUnitTestFixture controller)
     {
-        _controller = new ProdutosController(controller.repository, controller.mapper);
+        _controller = new ProdutosController(controller.repository, controller.mapper, controller.cache);
     }
 
     [Fact]

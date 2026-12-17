@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Newtonsoft.Json;
 
 namespace catalog_api.Controllers;
@@ -24,11 +25,14 @@ public class CategoriasController : ControllerBase
 {
     private readonly IUnitOfWork _uow;
     private readonly IMapper _mapper;
+    private readonly IMemoryCache _cache;
+    private const string CacheCategoriasKey = "CacheCategorias";
 
-    public CategoriasController(IUnitOfWork uow, IMapper mapper)
+    public CategoriasController(IUnitOfWork uow, IMapper mapper, IMemoryCache cache)
     {
         _uow = uow;
         _mapper = mapper;
+        _cache = cache;
     }
 
     [HttpGet("Paginação")]
@@ -88,12 +92,17 @@ public class CategoriasController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IEnumerable<CategoriaDTO>>> Get()
     {
-        var categorias = await _uow.CategoriaRepository.GetAllAsync();
+        if (!_cache.TryGetValue(CacheCategoriasKey, out IEnumerable<CategoriaDTO>? categoriasDto))
+        {
+            var categorias = await _uow.CategoriaRepository.GetAllAsync();
 
-        if (categorias is null)
-            return NotFound();
+            if (categorias is null || !categorias.Any())
+                return NotFound();
 
-        var categoriasDto = _mapper.Map<IEnumerable<CategoriaDTO>>(categorias);
+            categoriasDto = _mapper.Map<IEnumerable<CategoriaDTO>>(categorias);
+
+            SetCache(CacheCategoriasKey, categoriasDto);
+        }
 
         return Ok(categoriasDto);
     }
@@ -105,12 +114,19 @@ public class CategoriasController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CategoriaDTO>> Get(int id)
     {
-        var categoria = await _uow.CategoriaRepository.GetAsync(c => c.CategoriaId == id);
+        var cacheCategoriaKey = GetCacheCategoriaKey(id);
 
-        if (categoria is null)
-            return NotFound();
+        if (!_cache.TryGetValue(cacheCategoriaKey, out CategoriaDTO? categoriaDto))
+        {
+            var categoria = await _uow.CategoriaRepository.GetAsync(c => c.CategoriaId == id);
 
-        var categoriaDto = _mapper.Map<CategoriaDTO>(categoria);
+            if (categoria is null)
+                return NotFound();
+
+            categoriaDto = _mapper.Map<CategoriaDTO>(categoria);
+
+            SetCache(cacheCategoriaKey, categoriaDto);
+        }
 
         return Ok(categoriaDto);
     }
@@ -143,6 +159,8 @@ public class CategoriasController : ControllerBase
 
         var novaCategoriaDto = _mapper.Map<CategoriaDTO>(novaCategoria);
 
+        InvalidateCacheAfterChange(novaCategoriaDto.CategoriaId, novaCategoriaDto);
+
         return new CreatedAtRouteResult("ObterCategoria",
             new { id = novaCategoriaDto.CategoriaId }, novaCategoriaDto);
     }
@@ -166,7 +184,7 @@ public class CategoriasController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CategoriaDTO>> Put(int id, CategoriaDTO categoriaDto)
     {
-        if (id != categoriaDto.CategoriaId)
+        if (id <= 0 || categoriaDto is null || id != categoriaDto?.CategoriaId)
             return BadRequest();
 
         var categoria = _mapper.Map<Categoria>(categoriaDto);
@@ -175,6 +193,8 @@ public class CategoriasController : ControllerBase
         await _uow.CommitAsync();
 
         var categoriaAtualizadaDto = _mapper.Map<CategoriaDTO>(categoriaAtualizada);
+
+        InvalidateCacheAfterChange(id, categoriaAtualizadaDto);
 
         return Ok(categoriaAtualizadaDto);
     }
@@ -196,6 +216,31 @@ public class CategoriasController : ControllerBase
 
         var categoriaExcluidaDto = _mapper.Map<CategoriaDTO>(categoriaExcluida);
 
+        InvalidateCacheAfterChange(id);
+
         return Ok(categoriaExcluidaDto);
+    }
+
+    private static string GetCacheCategoriaKey(int id) => $"CacheCategoria_{id}";
+
+    private void SetCache<T>(string key, T data)
+    {
+        var cacheOptions = new MemoryCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30),
+            SlidingExpiration = TimeSpan.FromSeconds(15),
+            Priority = CacheItemPriority.High
+        };
+
+        _cache.Set(key, data, cacheOptions);
+    }
+
+    private void InvalidateCacheAfterChange(int id, CategoriaDTO? categoriaDto = null)
+    {
+        _cache.Remove(CacheCategoriasKey);
+        _cache.Remove(GetCacheCategoriaKey(id));
+
+        if (categoriaDto is not null)
+            SetCache(GetCacheCategoriaKey(id), categoriaDto);
     }
 }

@@ -180,6 +180,8 @@ namespace catalog_api
 
             builder.Services.AddAutoMapper(typeof(CatalogoDTOMappingProfile));
 
+            builder.Services.AddMemoryCache();
+
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             // builder.Services.AddOpenApi();
 

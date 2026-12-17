@@ -11,7 +11,7 @@ public class PutCategoriasUnitTests : IClassFixture<CatalogoUnitTestFixture>
 
     public PutCategoriasUnitTests(CatalogoUnitTestFixture controller)
     {
-        _controller = new CategoriasController(controller.repository, controller.mapper);
+        _controller = new CategoriasController(controller.repository, controller.mapper, controller.cache);
     }
 
     [Fact]

@@ -11,7 +11,7 @@ public class PostProdutosUnitTests : IClassFixture<CatalogoUnitTestFixture>
 
     public PostProdutosUnitTests(CatalogoUnitTestFixture controller)
     {
-        _controller = new ProdutosController(controller.repository, controller.mapper);
+        _controller = new ProdutosController(controller.repository, controller.mapper, controller.cache);
     }
 
     [Fact]
